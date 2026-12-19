@@ -17,6 +17,7 @@ import '../../../../widgets/media_card.dart';
 import '../../../../widgets/offline_aware_image.dart';
 import '../../../../widgets/seerr/seerr_status_dot.dart';
 import '../../../../widgets/seerr_icons.dart';
+import '../../detail_episode_images.dart';
 import '../../detail_layout_metrics.dart';
 import '../../item_detail_screen.dart' show filmographyLabels;
 import '../../modern/modern_detail_content.dart'
@@ -207,11 +208,25 @@ class SpotlightMediaGridSection extends StatelessWidget {
                         ? filmographyLabels(entry, AppLocalizations.of(context))
                         : null;
 
+                    // A portrait cell crops an episode's wide still, so it
+                    // takes its show's poster and names the show over it.
+                    final portrait = aspectRatio < 1;
+                    final caption = portrait ? posterCardCaption(entry) : null;
+                    final seriesPoster = portrait && !isSeerrItem
+                        ? episodeSeriesPosterUrl(
+                            entry,
+                            imageApi,
+                            maxHeight: 360,
+                          )
+                        : null;
+
                     return MediaCard(
                       key: ValueKey(cellKeys[i]),
                       posterBadgeItemId: isSeerrItem ? null : entry.id,
-                      title: labels?.title ?? entry.name,
-                      subtitle: labels?.subtitle ?? entry.personRole,
+                      title: labels?.title ?? caption?.title ?? entry.name,
+                      subtitle: labels?.subtitle ??
+                          caption?.subtitle ??
+                          entry.personRole,
                       subtitleWidget: description == null
                           ? null
                           : SizedBox(
@@ -229,7 +244,8 @@ class SpotlightMediaGridSection extends StatelessWidget {
                               ),
                             ),
                       titleColor: titleColor,
-                      imageUrl: spotlightItemImageUrl(imageApi, entry),
+                      imageUrl: seriesPoster ??
+                          spotlightItemImageUrl(imageApi, entry),
                       width: metrics.cellWidth,
                       aspectRatio: aspectRatio,
                       isPlayed: entry.isPlayed,

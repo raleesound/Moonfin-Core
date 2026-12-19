@@ -39,6 +39,7 @@ import '../../../widgets/seerr/seerr_status_dot.dart';
 import '../../../widgets/seerr/seerr_status_pill.dart';
 import '../../../widgets/seerr_icons.dart';
 import '../../../widgets/top_toolbar.dart';
+import '../detail_episode_images.dart';
 import '../detail_layout_metrics.dart';
 import '../detail_page.dart';
 import '../minimalist/widgets/minimalist_episodes_section.dart'
@@ -70,6 +71,7 @@ enum _Seg { recommended, similar, about }
 /// library one has none.
 typedef _Poster = ({
   String title,
+  String? subtitle,
   String? imageUrl,
   int? seerrStatus,
   VoidCallback open,
@@ -560,6 +562,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
   _Poster _itemPoster(AggregatedItem item) => item.serverId == 'seerr'
       ? (
           title: item.name,
+          subtitle: null,
           imageUrl: switch (item.rawData['PosterPath']) {
             final String path when path.isNotEmpty => '$seerrPosterBase$path',
             _ => null,
@@ -575,19 +578,27 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         )
       : _libraryPoster(item);
 
-  _Poster _libraryPoster(AggregatedItem item) => (
-    title: item.name,
-    imageUrl: item.primaryImageTag == null
-        ? null
-        : _vm.imageApi.getPrimaryImageUrl(
-            item.id,
-            maxHeight: 360,
-            tag: item.primaryImageTag,
-          ),
-    seerrStatus: null,
-    open: () =>
-        context.push(Destinations.item(item.id, serverId: item.serverId)),
-  );
+  /// An episode crops to a sliver in a poster tile, so it shows its show's
+  /// poster under the show's name.
+  _Poster _libraryPoster(AggregatedItem item) {
+    final caption = posterCardCaption(item);
+    return (
+      title: caption.title,
+      subtitle: caption.subtitle,
+      imageUrl:
+          episodeSeriesPosterUrl(item, _vm.imageApi, maxHeight: 360) ??
+          (item.primaryImageTag == null
+              ? null
+              : _vm.imageApi.getPrimaryImageUrl(
+                  item.id,
+                  maxHeight: 360,
+                  tag: item.primaryImageTag,
+                )),
+      seerrStatus: null,
+      open: () =>
+          context.push(Destinations.item(item.id, serverId: item.serverId)),
+    );
+  }
 
   List<_Poster> _collectionPosters() => [
     if (_tab == _Tab.collections)
@@ -614,6 +625,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       for (final item in items)
         (
           title: item.title ?? item.name ?? '',
+          subtitle: null,
           imageUrl: item.posterPath == null
               ? null
               : '$seerrPosterBase${item.posterPath}',
@@ -2592,6 +2604,17 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                 fontWeight: FontWeight.w600,
               ),
             ),
+            if (poster.subtitle case final subtitle?)
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _ink(0.6),
+                  fontSize: phone ? 12 : 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             if (status != null)
               Text(
                 seerrMediaStatusLabel(status, l10n),

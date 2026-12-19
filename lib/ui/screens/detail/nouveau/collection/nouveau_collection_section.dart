@@ -23,6 +23,7 @@ import '../../../../widgets/navigation_layout.dart';
 import '../../../../widgets/overlay_sheet.dart';
 import '../../../../widgets/seerr/seerr_image_urls.dart';
 import '../../../../widgets/seerr_icons.dart';
+import '../../detail_episode_images.dart';
 import '../../detail_layout_metrics.dart';
 import '../../item_detail_screen.dart';
 import '../shared/nouveau_landscape_media_card.dart';
@@ -1230,15 +1231,26 @@ class NouveauCollectionSectionState
                         final hasNext = index < items.length - 1;
                         final isSeerrItem = item.serverId == 'seerr' ||
                             item.id.startsWith('tmdb:');
+                        // An episode's wide still crops to a sliver on a
+                        // poster, so it shows its show's poster and name.
+                        final caption = posterCardCaption(item);
 
                         return Padding(
                           padding: EdgeInsets.only(
                             right: hasNext ? layout.cardSpacing : 0,
                           ),
                           child: NouveauPosterCard(
-                            imageUrl: _primaryImageUrl(item),
-                            title: item.name,
-                            subtitle: _collectionSubtitle(context, item),
+                            imageUrl: (isSeerrItem
+                                    ? null
+                                    : episodeSeriesPosterUrl(
+                                        item,
+                                        _vm.imageApi,
+                                        maxHeight: 600,
+                                      )) ??
+                                _primaryImageUrl(item),
+                            title: caption.title,
+                            subtitle: caption.subtitle ??
+                                _collectionSubtitle(context, item),
                             width: layout.cardWidth,
                             height: layout.cardHeight,
                             isFocused: isFocused,

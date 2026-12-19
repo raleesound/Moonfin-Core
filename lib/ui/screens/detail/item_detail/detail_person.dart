@@ -486,11 +486,7 @@ class _ExpandableBiographyState extends State<ExpandableBiography> {
       subtitle: item.personRole ?? item.productionYear?.toString(),
     );
   }
-  final episode = item.seasonEpisodeLabel(l10n);
-  return (
-    title: item.seriesName ?? item.name,
-    subtitle: episode != null ? '$episode - ${item.name}' : item.name,
-  );
+  return posterCardCaption(item, l10n);
 }
 
 class FilmographyRow extends StatelessWidget {

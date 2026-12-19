@@ -61,6 +61,7 @@ import '../../../../data/services/plugin_sync_service.dart';
 import '../../../../data/services/book_reader_service.dart';
 import '../collection_sort_dialog.dart';
 import '../detail_backdrop.dart';
+import '../detail_episode_images.dart';
 import '../detail_extras.dart';
 import '../detail_logo.dart';
 import '../detail_layout_metrics.dart';
@@ -3552,7 +3553,14 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
                 focusNode: i == 0 ? (focusNode ?? _gridFirstFocusNode) : null,
                 focusColor: focusColor,
                 cardFocusExpansion: detailCardFocusExpansion,
-                imageUrl: _imageUrl(entry),
+                imageUrl: (cardRatio < 1 && entry.serverId != 'seerr'
+                        ? episodeSeriesPosterUrl(
+                            entry,
+                            _vm.imageApi,
+                            maxHeight: 360,
+                          )
+                        : null) ??
+                    _imageUrl(entry),
                 width: double.infinity,
                 aspectRatio: cardRatio,
                 isPlayed: entry.isPlayed,
@@ -3652,11 +3660,22 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
                     final isSeerrItem =
                         entry.id.startsWith('tmdb:') || entry.serverId == 'seerr';
                     final topRow = i < columns;
+                    // An episode's wide still crops to a sliver on a poster,
+                    // so it shows its show's poster and name.
+                    final caption = posterCardCaption(entry);
                     return MediaCard(
                       posterBadgeItemId: isSeerrItem ? null : entry.id,
-                      title: entry.name,
+                      title: caption.title,
+                      subtitle: caption.subtitle,
                       titleColor: titleColor,
-                      imageUrl: _imageUrl(entry),
+                      imageUrl: (isSeerrItem
+                              ? null
+                              : episodeSeriesPosterUrl(
+                                  entry,
+                                  _vm.imageApi,
+                                  maxHeight: 360,
+                                )) ??
+                          _imageUrl(entry),
                       width: cardWidth,
                       aspectRatio: cardRatio,
                       isPlayed: isSeerrItem ? false : entry.isPlayed,
